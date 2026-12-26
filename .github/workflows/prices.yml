@@ -1,8 +1,8 @@
-name: daily-gold-report
+name: gold-prices
 on:
   schedule:
     # هر ۵ دقیقه، کوتاه‌ترین فاصلهٔ مجاز GitHub؛ فقط برای مخزن عمومی رایگان است
-    - cron: "2-59/5 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
 permissions:
   contents: read

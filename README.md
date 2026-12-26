@@ -11,7 +11,7 @@
 1. در Settings ← Secrets and variables ← Actions دو مقدار `BOT_TOKEN` و `CHAT_ID` را بسازید.
 2. در تب Actions، گزینهٔ Run workflow را برای آزمایش بزنید.
 
-زمان‌بندی در `.github/workflows/daily.yml` است: هر ۵ دقیقه، که گاهی با تأخیر اجرا می‌شود. این فاصله فقط در مخزن عمومی رایگان است. GitHub زمان‌بندی مخزن عمومی را بعد از ۶۰ روز بدون تغییر خاموش می‌کند؛ از تب Actions دوباره روشنش کنید.
+زمان‌بندی در `.github/workflows/prices.yml` است: هر ۵ دقیقه، که گاهی با تأخیر اجرا می‌شود. این فاصله فقط در مخزن عمومی رایگان است. GitHub زمان‌بندی مخزن عمومی را بعد از ۶۰ روز بدون تغییر خاموش می‌کند؛ از تب Actions دوباره روشنش کنید.
 
 ## اجرا روی سرور (crontab)
     */5 * * * * cd /path/price-bot && BOT_TOKEN=... CHAT_ID=... python3 bot.py
@@ -20,3 +20,9 @@
 
 ## تغییر موارد
 فهرست بالای `bot.py` را ویرایش کنید. برای چند گیرنده، شناسه‌ها را در `CHAT_ID` با کاما جدا کنید.
+
+## جایگزین منظم‌تر: Google Apps Script
+اگر زمان‌بندی GitHub نامنظم بود، `live/Code.gs` همان کار را هر ۵ دقیقه در Google Apps Script انجام می‌دهد.
+1. در script.google.com یک New project بسازید و محتوای `live/Code.gs` را در آن بگذارید.
+2. در Project Settings ← Script Properties دو مقدار `BOT_TOKEN` و `CHAT_ID` را بسازید.
+3. تابع `setup` را اجرا کنید (برای توقف: `stop`) و زمان‌بندی GitHub را خاموش کنید تا پیام تکراری نیاید.
