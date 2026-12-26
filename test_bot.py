@@ -6,8 +6,7 @@ import bot
 
 TGJU = {"current": {
     "geram18": {"p": "100,000,000", "dp": "1.2", "dt": "high", "t": "12:01:00", "ts": "2026-03-21 12:01:00"},
-    "sekee": {"p": "2,516,200,000", "dp": 0.5, "dt": "low", "t": "۲۹ اسفند", "ts": "2026-03-20 00:00:00"},
-    "ons": {"p": "4,100.5", "dp": 0, "dt": ""}}}
+    "price_dollar_rl": {"p": "2,897,100", "dp": 0.5, "dt": "low", "t": "۲۹ اسفند", "ts": "2026-03-20 00:00:00"}}}
 
 
 def fake(data=TGJU, error=None):
@@ -27,7 +26,7 @@ class T(unittest.TestCase):
             lines = bot.build_report(self.now).splitlines()
         self.assertEqual(lines[1], "شنبه ۱۴۰۵/۰۱/۰۱، ساعت ۰۹:۱۷")
         self.assertIn("▫️ طلای ۱۸ عیار (گرم): ۱۰٬۰۰۰٬۰۰۰ تومان 🟢 +۱٫۲۰٪", lines)
-        self.assertIn("▫️ سکه امامی: ۲۵۱٬۶۲۰٬۰۰۰ تومان 🔴 −۰٫۵۰٪ (قیمت ۲۹ اسفند)", lines)
+        self.assertIn("▫️ دلار: ۲۸۹٬۷۱۰ تومان 🔴 −۰٫۵۰٪ (قیمت ۲۹ اسفند)", lines)
 
     def test_failures(self):
         with fake(error=OSError("down")):

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ربات گزارش روزانهٔ قیمت طلا و سکه در تلگرام (بدون نیاز به نصب کتابخانه).
+"""ربات گزارش روزانهٔ قیمت طلا و دلار در تلگرام (بدون نیاز به نصب کتابخانه).
 
     python bot.py --print     نمایش گزارش، بدون ارسال
     python bot.py --chat-id   پیدا کردن شناسهٔ چت (بعد از فرستادن یک پیام به ربات)
@@ -16,13 +16,9 @@ from datetime import datetime, timedelta, timezone
 
 # ---- برای کم یا زیاد کردن موارد، همین فهرست را تغییر دهید ----
 # (شناسه در tgju، عنوان، واحد). قیمت‌های ریالی tgju به تومان تبدیل می‌شوند.
-GOLD = [
+ITEMS = [
     ("geram18", "طلای ۱۸ عیار (گرم)", "تومان"),
-    ("mesghal", "مثقال طلا", "تومان"),
-    ("sekee", "سکه امامی", "تومان"),
-    ("nim", "نیم‌سکه", "تومان"),
-    ("rob", "ربع‌سکه", "تومان"),
-    ("ons", "انس جهانی", "دلار"),
+    ("price_dollar_rl", "دلار", "تومان"),
 ]
 TGJU_URL = "https://call1.tgju.org/ajax.json"
 TEHRAN = timezone(timedelta(hours=3, minutes=30))
@@ -81,7 +77,7 @@ def jalali(d):
 
 def price_lines(current, today):
     lines = []
-    for key, title, unit in GOLD:
+    for key, title, unit in ITEMS:
         try:
             row = current[key]
             price = num(row["p"])
@@ -112,7 +108,7 @@ def build_report(now=None):
         return None
     y, m, d = jalali(now)
     stamp = f"{WEEKDAYS[now.weekday()]} {y}/{m:02}/{d:02}، ساعت {now:%H:%M}".translate(FA)
-    return "\n".join(["🥇 قیمت طلا و سکه", stamp, ""] + lines)
+    return "\n".join(["🥇 قیمت طلا و دلار", stamp, ""] + lines)
 
 
 def telegram(method, **params):
