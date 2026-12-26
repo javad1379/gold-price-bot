@@ -3,7 +3,7 @@
 
     python bot.py --print     نمایش گزارش، بدون ارسال
     python bot.py --chat-id   پیدا کردن شناسهٔ چت (بعد از فرستادن یک پیام به ربات)
-    python bot.py             ارسال گزارش به تلگرام
+    python bot.py             به‌روز کردن پیام امروز (یا ارسال آن، اگر هنوز نیست)
 """
 import json
 import os
@@ -20,6 +20,8 @@ ITEMS = [
     ("geram18", "طلای ۱۸ عیار (گرم)", "تومان"),
     ("price_dollar_rl", "دلار", "تومان"),
 ]
+TITLE = "🥇 قیمت طلا و دلار"
+NEW_MESSAGE_HOUR = 9  # هر روز از این ساعت (تهران) پیام تازه شروع می‌شود
 TGJU_URL = "https://call1.tgju.org/ajax.json"
 TEHRAN = timezone(timedelta(hours=3, minutes=30))
 WEEKDAYS = ["دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه", "یکشنبه"]
@@ -107,8 +109,13 @@ def build_report(now=None):
     if not lines:
         return None
     y, m, d = jalali(now)
-    stamp = f"{WEEKDAYS[now.weekday()]} {y}/{m:02}/{d:02}، ساعت {now:%H:%M}".translate(FA)
-    return "\n".join(["🥇 قیمت طلا و دلار", stamp, ""] + lines)
+    day = f"{WEEKDAYS[now.weekday()]} {y}/{m:02}/{d:02}".translate(FA)
+    clock = f"🔄 آخرین به‌روزرسانی: {now:%H:%M}".translate(FA)
+    return "\n".join([TITLE, day, ""] + lines + ["", clock])
+
+
+class TelegramError(Exception):
+    pass
 
 
 def telegram(method, **params):
@@ -121,9 +128,45 @@ def telegram(method, **params):
                                     urllib.parse.urlencode(params).encode(), timeout=30) as r:
             return json.load(r)["result"]
     except urllib.error.HTTPError as e:
-        sys.exit(f"تلگرام خطا داد ({e.code}): {e.read().decode(errors='replace')}")
+        raise TelegramError(f"تلگرام خطا داد ({e.code}): {e.read().decode(errors='replace')}")
     except OSError as e:
-        sys.exit(f"اتصال به تلگرام برقرار نشد: {e}")
+        raise TelegramError(f"اتصال به تلگرام برقرار نشد: {e}")
+
+
+def publish(chat_id, text, now):
+    """پیام امروز را ویرایش می‌کند؛ اگر نبود، پیام تازه می‌فرستد و سنجاق می‌کند.
+
+    پیام سنجاق‌شده نقش حافظه را دارد، پس بین اجراها فایلی ذخیره نمی‌شود.
+    """
+    def day(t):
+        return (t - timedelta(hours=NEW_MESSAGE_HOUR)).date()
+
+    pinned = telegram("getChat", chat_id=chat_id).get("pinned_message") or {}
+    if not pinned.get("text", "").startswith(TITLE):
+        pinned = {}
+    if pinned and day(datetime.fromtimestamp(pinned["date"], TEHRAN)) == day(now):
+        try:
+            telegram("editMessageText", chat_id=chat_id, message_id=pinned["message_id"], text=text)
+            return "به‌روز شد"
+        except TelegramError as e:
+            if "not modified" in str(e):
+                return "تغییری نداشت"
+            if "message to edit not found" not in str(e) and "can't be edited" not in str(e):
+                raise
+    sent = telegram("sendMessage", chat_id=chat_id, text=text)
+    try:
+        telegram("pinChatMessage", chat_id=chat_id, message_id=sent["message_id"],
+                 disable_notification="true")
+    except TelegramError:
+        # بدون سنجاق، هر اجرا یک پیام تازه می‌فرستاد
+        telegram("deleteMessage", chat_id=chat_id, message_id=sent["message_id"])
+        raise
+    if pinned:
+        try:
+            telegram("unpinChatMessage", chat_id=chat_id, message_id=pinned["message_id"])
+        except TelegramError as e:
+            print(f"هشدار: {e}", file=sys.stderr)
+    return "پیام تازه ارسال شد"
 
 
 def main():
@@ -142,16 +185,26 @@ def main():
     chat_ids = [c.strip() for c in os.environ.get("CHAT_ID", "").split(",") if c.strip()]
     if not dry and not chat_ids:
         sys.exit("متغیر CHAT_ID تنظیم نشده است.")
-    report = build_report()
+    now = datetime.now(TEHRAN)
+    report = build_report(now)
     if report is None:
         sys.exit("قیمتی از tgju دریافت نشد؛ گزارشی ارسال نشد.")
     if dry:
         print(report)
         return
-    for cid in chat_ids:
-        telegram("sendMessage", chat_id=cid, text=report)
-    print("گزارش ارسال شد.")
+    failed = False
+    for i, cid in enumerate(chat_ids, 1):
+        try:
+            print(f"گیرندهٔ {i}: {publish(cid, report, now)}")
+        except TelegramError as e:
+            failed = True
+            print(f"گیرندهٔ {i}: {e}", file=sys.stderr)
+    if failed:
+        sys.exit(1)
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except TelegramError as error:
+        sys.exit(str(error))
